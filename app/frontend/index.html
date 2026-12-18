@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TB reading queue</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<!-- async, so a slow or blocked CDN never holds up the rest of the page -->
+<script id="chart-library" async src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"
+  integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
+  crossorigin="anonymous"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<p class="banner">Research prototype. Not a medical device. Does not diagnose.</p>
+
+<header>
+  <h1>TB reading queue</h1>
+  <nav aria-label="Screens">
+    <button type="button" data-screen="queue">Queue</button>
+    <button type="button" data-screen="live">Live</button>
+    <button type="button" data-screen="sites">Sites</button>
+  </nav>
+  <label class="run">Saved results
+    <select id="run"></select>
+  </label>
+</header>
+
+<p id="error" role="alert" hidden></p>
+
+<main>
+  <section id="queue" class="split" aria-label="Queue">
+    <div class="list-pane">
+      <div class="list-head">
+        <h2 id="count">Cases</h2>
+        <label>Site <select id="site-filter"></select></label>
+      </div>
+      <ol id="list" tabindex="0" aria-label="Cases in reading order"></ol>
+      <p id="impact" class="impact" aria-live="polite"></p>
+    </div>
+    <div id="queue-case" class="case"></div>
+    <div class="slider-bar">
+      <label for="thr">How sure must the model be to sort a case by itself?</label>
+      <input id="thr" type="range" min="50" max="99" step="1">
+      <output id="thr-out" for="thr"></output>
+      <p id="thr-note" class="note"></p>
+    </div>
+  </section>
+
+  <section id="live" aria-label="Live" hidden>
+    <div class="upload">
+      <h2>Try one X-ray</h2>
+      <p>The image is processed in memory and is not saved.</p>
+      <p id="live-status" class="note"></p>
+      <label class="file">Choose a PNG or JPEG
+        <input id="file" type="file" accept="image/png,image/jpeg">
+      </label>
+    </div>
+    <p id="scope" class="scope" role="alert" hidden>
+      <strong>Unfamiliar image.</strong> This does not look like the X-rays the model
+      learned from. Do not rely on the result.
+    </p>
+    <div id="live-case" class="case"></div>
+  </section>
+
+  <section id="sites" aria-label="Sites" hidden>
+    <div class="site-controls">
+      <label>Site <select id="site"></select></label>
+      <label for="site-thr">How sure must the model be at this site?</label>
+      <input id="site-thr" type="range" min="50" max="99" step="1">
+      <output id="site-thr-out" for="site-thr"></output>
+    </div>
+    <p id="site-summary" class="summary" aria-live="polite"></p>
+    <div class="chart"><canvas id="chart" role="img"
+      aria-label="Error among cases the model sorts, against the share of cases it sorts"></canvas></div>
+    <p id="site-note" class="note"></p>
+  </section>
+</main>
+
+<footer>
+  Keys on the Queue screen: <kbd>j</kbd> next, <kbd>k</kbd> previous, <kbd>o</kbd> override.
+</footer>
+</body>
+</html>
