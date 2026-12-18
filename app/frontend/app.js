@@ -9,7 +9,7 @@ const DECISIONS = { HIGH: "Read first", CHECK: "Needs a closer look", LOW: "Read
 const state = {
   runs: [], run: "", site: "", defaultThr: 0.8, siteThr: {},
   share: null, result: null, cases: [], selected: null,
-  overrides: new Map(), overrideOpen: false,
+  overrides: new Map(), overrideOpen: false, detailsOpen: false,
   live: null, liveCount: 0, curve: null, chart: null,
 };
 
@@ -83,10 +83,15 @@ const refreshQueue = latest(
   (result) => {
     state.cases = result.cases;
     state.result = result;
-    if (!state.cases.some((c) => c.id === state.selected)) {
-      state.selected = displayed()[0]?.id ?? null;
+    const opening = !state.cases.some((c) => c.id === state.selected);
+    if (opening) {
+      // Start where the doctor is needed most: the first case the model is unsure of.
+      const rows = displayed();
+      const first = rows.find((c) => (overrideOf(c) ?? c.group) === "CHECK") ?? rows[0];
+      state.selected = first?.id ?? null;
     }
     renderQueue();
+    if (opening) $("list").querySelector(".selected")?.scrollIntoView({ block: "center" });
   },
 );
 
@@ -172,10 +177,11 @@ function renderImpact() {
   }
 
   $("flagged").replaceChildren(
-    el("span", {}, "Flagged for a closer look: ",
-      el("strong", { textContent: percent(flagged) }), " of the queue (the CHECK cases)"),
-    el("span", {}, "Model accuracy on the unflagged cases: ",
-      el("strong", { textContent: accuracy === null ? "too few to measure" : percent(accuracy) })));
+    el("small", { textContent: "Flagged for a closer look" }),
+    el("strong", { textContent: percent(flagged) }), " of the queue (the CHECK cases)");
+  $("accuracy").replaceChildren(
+    el("small", { textContent: "Model accuracy on the unflagged cases" }),
+    el("strong", { textContent: accuracy === null ? "too few to measure" : percent(accuracy) }));
 }
 
 function select(id) {
@@ -214,23 +220,27 @@ function picture(c) {
   return frame;
 }
 
-function fact(name, value, help) {
-  return el("div", {}, el("dt", { textContent: name }),
+function fact(name, value, help, className = "") {
+  return el("div", { className }, el("dt", { textContent: name }),
     el("dd", {}, el("strong", { textContent: value }), el("small", { textContent: help })));
 }
 
 function facts(c) {
-  const list = el("dl", {}, fact("TB score", score(c.score), "0 is unlike TB, 1 is very like TB"));
+  const list = el("dl", {}, fact("TB score", score(c.score), "0 is unlike TB, 1 is very like TB", "hero"));
+  const more = el("dl");
   if (c.mc_std !== null) {
-    list.append(fact("Score wobble", `± ${c.mc_std.toFixed(3)}`, "how much it changed over repeat passes"));
+    more.append(fact("Score wobble", `± ${c.mc_std.toFixed(3)}`, "how much it changed over repeat passes"));
   }
   if (c.entropy !== null) {
-    list.append(fact("Doubt", percent(c.entropy), "100% means it could go either way"));
+    more.append(fact("Doubt", percent(c.entropy), "100% means it could go either way"));
   }
   if (c.lung_frac !== null) {
     list.append(fact("Attention on lungs", percent(c.lung_frac), "share of its attention inside the lungs"));
   }
-  return list;
+  if (!more.children.length) return [list];
+  const section = el("details", { open: state.detailsOpen }, el("summary", { textContent: "Details" }), more);
+  section.addEventListener("toggle", () => { state.detailsOpen = section.open; });
+  return [list, section];
 }
 
 function overridePanel(c, rerender) {
@@ -263,7 +273,9 @@ function overridePanel(c, rerender) {
     undo.addEventListener("click", () => decide(null));
     choices.append(undo);
   }
-  panel.append(choices, el("small", { textContent: "Kept only until you close or reload this page." }));
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", "Move this case to");
+  panel.append(el("h3", { textContent: "Move this case to:" }), choices, el("small", { textContent: "Kept only until you close or reload this page." }));
   return panel;
 }
 
@@ -287,7 +299,7 @@ function renderCase(target, c) {
       c.source ? el("p", { className: "note", textContent: siteName(c.source) }) : null,
       el("p", { className: "verdict" }, chip(overrideOf(c) ?? c.group), dots(c.certainty)),
       el("p", { textContent: c.reason }),
-      facts(c),
+      ...facts(c),
       c.heatmap || c.live ? null
         : el("p", { className: "note", textContent: "No heat map was saved for this case." }),
       overridePanel(c, rerender)));
@@ -378,10 +390,11 @@ function drawChart(points, now, random) {
     return;
   }
   const ink = "#e8ebee";
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
   const axis = (text, extra) => ({
     type: "linear", min: 0, grid: { color: "#39424c" },
-    ticks: { color: ink, font: { size: 15 }, callback: (v) => `${v}%` },
-    title: { display: true, text, color: ink, font: { size: 16 } }, ...extra,
+    ticks: { color: ink, font: { size: 14 }, callback: (v) => `${v}%` },
+    title: { display: true, text, color: ink, font: { size: 14 } }, ...extra,
   });
   state.chart = new Chart($("chart"), {
     type: "line",
@@ -399,7 +412,7 @@ function drawChart(points, now, random) {
         y: axis("Wrong among those", { suggestedMax: 30 }),
       },
       plugins: {
-        legend: { labels: { color: ink, font: { size: 15 }, usePointStyle: true, pointStyleWidth: 36 } },
+        legend: { labels: { color: ink, font: { size: 14 }, usePointStyle: true, pointStyleWidth: 36 } },
         tooltip: {
           callbacks: {
             title: () => "",
@@ -423,7 +436,6 @@ function show(screen) {
   }
   state.overrideOpen = false;
   document.querySelector(".run").hidden = screen === "live";
-  document.querySelector("footer").hidden = screen !== "queue";
   if (screen === "queue") refreshQueue();
   if (screen === "live") openLive();
   if (screen === "sites") refreshSite();
@@ -432,6 +444,7 @@ function show(screen) {
 function setRun(run) {
   state.run = run;
   state.site = "";
+  state.selected = null;
   const sources = sourcesOf(run);
   const options = sources.map((s) => [s.name, `${siteName(s.name)} (${s.n})`]);
   fillSelect($("run"), state.runs.map((r) => [r.name, r.name]), run);
