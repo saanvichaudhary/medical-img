@@ -22,6 +22,7 @@ function el(tag, props = {}, ...children) {
 }
 
 const percent = (x) => `${Math.round(x * 100)}%`;
+const score = (x) => (x >= 0.995 ? "99%+" : x.toFixed(3));
 const siteName = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const thrFor = (site) => state.siteThr[site] ?? state.defaultThr;
 const sourcesOf = (run) => state.runs.find((r) => r.name === run).sources;
@@ -197,9 +198,8 @@ function picture(c) {
   const src = c.live ? c.image
     : c.has_image ? `/api/image/${encodeURIComponent(state.run)}/${encodeURIComponent(c.id)}` : null;
   if (!src) {
-    frame.classList.add("placeholder");
-    frame.append(el("strong", { textContent: c.id }),
-      el("span", { textContent: "Image not stored with these results" }));
+    frame.className = "no-image";
+    frame.textContent = `No image available for ${c.id}`;
     return frame;
   }
   const stack = el("div", { className: "stack" }, el("img", { src, alt: `Chest X-ray, ${c.id}` }));
@@ -220,9 +220,9 @@ function fact(name, value, help) {
 }
 
 function facts(c) {
-  const list = el("dl", {}, fact("TB score", c.score.toFixed(2), "0 is unlike TB, 1 is very like TB"));
+  const list = el("dl", {}, fact("TB score", score(c.score), "0 is unlike TB, 1 is very like TB"));
   if (c.mc_std !== null) {
-    list.append(fact("Score wobble", `± ${c.mc_std.toFixed(2)}`, "how much it changed over repeat passes"));
+    list.append(fact("Score wobble", `± ${c.mc_std.toFixed(3)}`, "how much it changed over repeat passes"));
   }
   if (c.entropy !== null) {
     list.append(fact("Doubt", percent(c.entropy), "100% means it could go either way"));

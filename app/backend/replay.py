@@ -22,6 +22,10 @@ RESULTS = ROOT / "results"
 DEFAULT_RUN = "E0_none_s0"
 TABLES = {"phase3.csv": None, "external_phase3.csv": "external"}  # file -> default source
 MIN_ANSWERED = 10  # below this, an error rate means nothing
+# Spread of the score over repeat passes. In the saved runs it is mostly below 0.1
+# for confident scores and around 0.2 for middling ones.
+STEADY = 0.10
+DISAGREE = 0.15
 
 
 def list_runs() -> list[str]:
@@ -90,23 +94,33 @@ def _decide(case: dict, thr: float) -> dict:
     return decide(case["p"], case["mc_std"] or 0.0, case["entropy"] or 0.0, thr)
 
 
+def reason(p: float, mc_std: float | None) -> str:
+    """One short line from the numbers alone; it does not depend on the threshold."""
+    if 0.2 < p < 0.8:
+        if mc_std is not None and mc_std >= DISAGREE:
+            return "Unsure: the passes disagree"
+        return "Unsure: a middling score"
+    very = p >= 0.95 or p <= 0.05
+    level = "high" if p >= 0.5 else "low"
+    text = (f"Very {level}" if very else level.capitalize()) + " TB score"
+    if mc_std is None:
+        return text
+    if mc_std >= STEADY:
+        return f"{text}, but it varied between passes"
+    return f"{text}, steady over all 30 passes"
+
+
 def describe(case: dict, thr: float) -> dict:
     """The case as the browser sees it. Used for both replay and live cases."""
     result = _decide(case, thr)
-    p, group = case["p"], result["group"]
-    leaning = "towards TB" if p >= 0.5 else "away from TB"
-    reason = {
-        "HIGH": "Looks like past TB cases.",
-        "CHECK": f"Model is unsure, leans {leaning}.",
-        "LOW": "Little that looks like TB.",
-    }[group]
+    p = case["p"]
     confidence = max(p, 1 - p)
     return {
         "id": case["id"],
         "source": case.get("source"),
-        "group": group,
+        "group": result["group"],
         "key": result["key"],
-        "reason": reason,
+        "reason": reason(p, case["mc_std"]),
         "certainty": min(4, 1 + int((confidence - 0.5) * 8)),  # 1 to 4 dots
         "score": p,
         "mc_std": case["mc_std"],
@@ -128,7 +142,7 @@ def queue(run: str, site: str | None = None, thr: float = DEFAULT_THR,
     shown = [describe(c, (site_thr or {}).get(c["source"], thr)) for c in cases]
     order = sorted(range(len(cases)), key=lambda i: (-shown[i]["key"], shown[i]["id"]))
     for i in order:
-        shown[i]["has_image"] = find_image(run, cases[i]["id"]) is not None
+        shown[i]["has_image"] = _image_path(cases[i]) is not None
     labels = [c["label"] for c in cases]
     answered, error = _unflagged([s["group"] for s in shown], labels)
     return {
@@ -159,17 +173,22 @@ def site_curve(run: str, site: str) -> dict:
     return {"site": site, "n": len(cases), "points": points, "random": wrong / len(cases)}
 
 
-def find_image(run: str, case_id: str) -> Path | None:
-    """The image file for a case, if someone has built variants/ locally.
+def _image_path(case: dict) -> Path | None:
+    folder = Path(os.environ.get("TB_IMAGE_DIR") or ROOT / "variants" / "none")
+    # The dataset's files are <case id>_0.png or <case id>_1.png.
+    names = [f"{case['id']}_0.png", f"{case['id']}_1.png"]
+    if case["filename"]:  # external files follow no such pattern
+        names.append(Path(case["filename"]).name)
+    return next((folder / n for n in names if (folder / n).is_file()), None)
 
-    Set TB_IMAGES to read from another folder. Only names listed in the results
-    table are looked up, so a request cannot reach other files.
+
+def find_image(run: str, case_id: str) -> Path | None:
+    """The image for a case, from TB_IMAGE_DIR or else variants/none/.
+
+    Only ids in the results table are looked up, so a request cannot reach other
+    files.
     """
-    folder = Path(os.environ.get("TB_IMAGES", ROOT / "variants" / "none"))
-    if not folder.is_dir():
-        return None
     for case in load_run(run):
-        if case["id"] == case_id and case["filename"]:
-            path = folder / Path(case["filename"]).name
-            return path if path.is_file() else None
+        if case["id"] == case_id:
+            return _image_path(case)
     return None

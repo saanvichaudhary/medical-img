@@ -129,11 +129,46 @@ def test_image_endpoint(tmp_path, monkeypatch):
     with open(replay.RESULTS / "E0_none_s0" / "phase3.csv") as f:
         name = next(r["filename"] for r in csv.DictReader(f) if r["split"] == "test")
     url = f"/api/image/E0_none_s0/{name[:-6]}"
-    monkeypatch.setenv("TB_IMAGES", str(tmp_path))
+    monkeypatch.setenv("TB_IMAGE_DIR", str(tmp_path))
     assert client.get(url).status_code == 404
     (tmp_path / name).write_bytes(png())
     r = client.get(url)
     assert r.status_code == 200 and name not in str(r.headers)
+    shown = client.post("/api/queue", json={}).json()["cases"]
+    assert [c["id"] for c in shown if c["has_image"]] == [name[:-6]]
+
+
+def test_large_images_are_sent_small(tmp_path, monkeypatch):
+    case = replay.load_run("E0_none_s0")[0]
+    monkeypatch.setenv("TB_IMAGE_DIR", str(tmp_path))
+    (tmp_path / f"{case['id']}_1.png").write_bytes(png(size=(3000, 2000)))
+    r = client.get(f"/api/image/E0_none_s0/{case['id']}")
+    assert Image.open(io.BytesIO(r.content)).size == (1024, 683)
+
+
+@pytest.mark.parametrize("p, std, text", [
+    (0.99, 0.01, "Very high TB score, steady over all 30 passes"),
+    (0.97, 0.12, "Very high TB score, but it varied between passes"),
+    (0.85, 0.02, "High TB score, steady over all 30 passes"),
+    (0.85, 0.15, "High TB score, but it varied between passes"),
+    (0.50, 0.25, "Unsure: the passes disagree"),
+    (0.50, 0.02, "Unsure: a middling score"),
+    (0.15, 0.12, "Low TB score, but it varied between passes"),
+    (0.01, 0.01, "Very low TB score, steady over all 30 passes"),
+    (0.01, None, "Very low TB score"),
+])
+def test_reason_follows_the_numbers(p, std, text):
+    assert replay.reason(p, std) == text
+
+
+def test_equal_scores_are_ordered_by_case_id(tmp_path, monkeypatch):
+    run = tmp_path / "T_s0"
+    run.mkdir()
+    (run / "phase3.csv").write_text("split,filename,source,label,mc_mean\n" + "".join(
+        f"test,CHNCXR_{i:04d}_0.png,shenzhen,0,0.9\n" for i in (7, 2, 9, 4)))
+    monkeypatch.setattr(replay, "RESULTS", tmp_path)
+    cases = client.post("/api/queue", json={"run": "T_s0"}).json()["cases"]
+    assert [c["id"][-1] for c in cases] == ["2", "4", "7", "9"]
 
 
 def test_live_without_weights(tmp_path, monkeypatch):
@@ -180,9 +215,7 @@ def test_metadata_and_16_bit():
     exif[0x010E] = "PATIENT NAME"
     Image.new("L", (20, 20), 50).save(jpeg, "JPEG", exif=exif)
     assert b"PATIENT NAME" in jpeg.getvalue()
-    import base64
-    preview = main._preview(main.read_image(jpeg.getvalue())).split(",")[1]
-    assert b"PATIENT NAME" not in base64.b64decode(preview)
+    assert b"PATIENT NAME" not in main._preview(main.read_image(jpeg.getvalue()))
 
     deep = io.BytesIO()
     Image.fromarray(np.full((8, 8), 32768, dtype=np.uint16)).save(deep, "PNG")

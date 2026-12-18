@@ -14,7 +14,7 @@ from typing import Annotated
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
@@ -75,12 +75,13 @@ def get_site(run: str, site: str) -> dict:
 
 
 @app.get("/api/image/{run}/{case_id}")
-def get_image(run: str, case_id: str) -> FileResponse:
+def get_image(run: str, case_id: str) -> Response:
     _check_run(run)
     path = replay.find_image(run, case_id)
     if path is None:
         raise HTTPException(404, "No image for this case.")
-    return FileResponse(path)
+    # The originals are about 5 MB each, so send the same small copy as Live does.
+    return Response(_preview(read_image(path.read_bytes())), media_type="image/png")
 
 
 def read_image(data: bytes) -> np.ndarray:
@@ -102,12 +103,12 @@ def _data_url(png: bytes) -> str:
     return "data:image/png;base64," + base64.b64encode(png).decode()
 
 
-def _preview(pixels: np.ndarray) -> str:
+def _preview(pixels: np.ndarray) -> bytes:
     img = Image.fromarray(pixels)
     img.thumbnail((PREVIEW_SIZE, PREVIEW_SIZE))
     out = io.BytesIO()
     img.save(out, "PNG")
-    return _data_url(out.getvalue())
+    return out.getvalue()
 
 
 def _predict(data: bytes, thr: float) -> dict:
@@ -121,7 +122,7 @@ def _predict(data: bytes, thr: float) -> dict:
         "entropy": result["entropy"], "lung_frac": None,
     }, thr)
     heatmap = result["heatmap_png"]
-    return {**case, "in_scope": result["in_scope"], "image": _preview(pixels),
+    return {**case, "in_scope": result["in_scope"], "image": _data_url(_preview(pixels)),
             "heatmap": _data_url(heatmap) if heatmap else None}
 
 

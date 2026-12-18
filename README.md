@@ -50,7 +50,8 @@ the committed results and need no images or GPU:
 likely TB first, then cases the model is unsure about. The doctor can override any case.
 
 - **Queue** replays the saved results of a run. It needs no images or weights. If
-  `variants/none/` exists, or `TB_IMAGES` points to a folder of images, they are shown.
+  `variants/none/` exists, or `TB_IMAGE_DIR` points to the dataset's `CXR_png` folder,
+  the X-rays are shown.
   The threshold sets which cases are flagged, not their order. The impact number can be
   recalculated for a lower share of TB, since the saved sets hold far more TB than
   clinics usually see.

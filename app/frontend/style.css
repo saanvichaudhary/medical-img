@@ -73,12 +73,11 @@ kbd { padding: 0 0.4rem; border: 1px solid var(--line); border-radius: 4px; back
 
 /* Case view */
 .case { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 1fr); gap: 1.25rem; align-content: start; }
-.picture.placeholder {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem;
-  aspect-ratio: 1; padding: 1rem; border: 2px dashed var(--line); border-radius: 8px;
-  background: var(--panel); color: var(--soft); text-align: center;
+.case:has(.no-image) { grid-template-columns: 1fr; }
+.no-image {
+  justify-self: start; padding: 0.5rem 0.9rem; border: 2px dashed var(--line); border-radius: 8px;
+  background: var(--panel); color: var(--soft);
 }
-.picture.placeholder strong { color: var(--ink); font-size: 1.3rem; overflow-wrap: anywhere; }
 .stack { position: relative; background: #000; }
 .stack img { display: block; width: 100%; }
 .stack .heat { position: absolute; inset: 0; height: 100%; }
@@ -114,7 +113,6 @@ dd strong { display: block; font-size: 1.15rem; }
 
 @media (max-width: 1150px) {
   .case { grid-template-columns: 1fr; }
-  .picture.placeholder { aspect-ratio: 16 / 7; }
 }
 @media (max-width: 800px) {
   .split, .slider-bar, .site-controls { grid-template-columns: 1fr; }
