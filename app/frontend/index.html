@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TB reading queue</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<!-- Raise v when either file changes, so browsers do not keep an old copy. -->
+<link rel="stylesheet" href="style.css?v=2">
 <!-- async, so a slow or blocked CDN never holds up the rest of the page -->
 <script id="chart-library" async src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"
   integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
   crossorigin="anonymous"></script>
-<script defer src="app.js"></script>
+<script defer src="app.js?v=2"></script>
 </head>
 <body>
 <p class="banner">Research prototype. Not a medical device. Does not diagnose.</p>

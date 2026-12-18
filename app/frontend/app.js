@@ -235,7 +235,7 @@ function facts(c) {
     more.append(fact("Doubt", percent(c.entropy), "100% means it could go either way"));
   }
   if (c.lung_frac !== null) {
-    list.append(fact("Attention on lungs", percent(c.lung_frac), "share of its attention inside the lungs"));
+    list.append(fact("Attention on lungs", percent(c.lung_frac), "How much of what raised the TB score lies inside the lungs, not outside them."));
   }
   if (!more.children.length) return [list];
   const section = el("details", { open: state.detailsOpen }, el("summary", { textContent: "Details" }), more);
@@ -300,8 +300,6 @@ function renderCase(target, c) {
       el("p", { className: "verdict" }, chip(overrideOf(c) ?? c.group), dots(c.certainty)),
       el("p", { textContent: c.reason }),
       ...facts(c),
-      c.heatmap || c.live ? null
-        : el("p", { className: "note", textContent: "No heat map was saved for this case." }),
       overridePanel(c, rerender)));
 }
 

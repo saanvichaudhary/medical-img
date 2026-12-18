@@ -92,31 +92,33 @@ kbd { padding: 0 0.4rem; font: inherit; border: 1px solid var(--line); border-ra
 .impact p { flex: 1 1 24rem; }
 
 /* Case view */
-.case { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 1fr); gap: 1.25rem; align-content: start; }
+/* The X-ray is at most 45vh, so the facts and the move buttons fit beside it. */
+.case { display: grid; grid-template-columns: minmax(0, 45vh) minmax(15rem, 1fr); gap: 1.25rem; align-content: start; }
 .case:has(.no-image) { grid-template-columns: 1fr; }
 .no-image {
   justify-self: start; padding: 0.5rem 0.9rem; border: 2px dashed var(--line); border-radius: 8px;
   background: var(--panel); color: var(--soft);
 }
-.stack { position: relative; background: #000; }
-.stack img { display: block; width: 100%; }
-.stack .heat { position: absolute; inset: 0; height: 100%; }
+.stack { position: relative; width: fit-content; }
+.stack img { display: block; max-width: 100%; max-height: 45vh; }
+.stack .heat { position: absolute; inset: 0; width: 100%; height: 100%; }
 .toggle { display: block; padding: 0.5rem 0; cursor: pointer; }
 .toggle input { width: 1.1rem; height: 1.1rem; vertical-align: -0.15rem; }
-.details { display: flex; flex-direction: column; gap: 0.45rem; }
+.details { display: flex; flex-direction: column; gap: 0.4rem; }
 .details h2 { font-size: var(--fs-xl); overflow-wrap: anywhere; }
 .verdict { display: flex; align-items: center; gap: 1rem; }
 .verdict .dots i { width: 16px; height: 16px; }
 dl { margin: 0; }
-dl > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--line); }
+dl > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.6rem; padding: 0.25rem 0; border-top: 1px solid var(--line); }
 dt { color: var(--soft); }
 dd { margin: 0; }
+dd small { display: block; }
 dd strong { display: block; font-size: var(--fs-lg); }
 .hero dd strong { font-size: var(--fs-hero); line-height: 1.2; }
-summary { padding: 0.3rem 0; cursor: pointer; }
+summary { padding: 0.15rem 0; cursor: pointer; }
 .override { display: flex; flex-direction: column; gap: 0.45rem; }
 .override .main { font-weight: 700; border-color: var(--soft); }
-.choices { display: grid; gap: 0.3rem; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .choices button { text-align: left; }
 .choices .HIGH { border-left: 6px solid var(--high); }
 .choices .CHECK { border-left: 6px solid var(--check); }
