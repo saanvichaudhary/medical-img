@@ -1,8 +1,9 @@
 tensorflow-cpu==2.22.0
-tensorboard==2.22.0
 keras==3.16.0
 opencv-python-headless==5.1.0.95
 scikit-learn==1.9.1
 kagglehub==1.0.3
 numpy==2.4.6
 matplotlib==3.11.2
+scipy==1.17.1
+pandas==3.1.2

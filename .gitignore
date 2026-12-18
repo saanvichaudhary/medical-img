@@ -1,12 +1,14 @@
-# Data and generated images
+# Datasets and generated images
 data/
-Processed_Dataset/
+variants/
+external_224/
+.data_root
 
-# Models, weights, results
-outputs/
+# Models and weights
 *.keras
 *.h5
 *.ckpt*
+*.npy
 
 # Logs
 logs/

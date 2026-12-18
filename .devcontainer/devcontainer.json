@@ -1,5 +1,5 @@
 {
-  "name": "TB chest X-ray CLAHE ablation",
+  "name": "TB chest X-ray screening",
   "image": "mcr.microsoft.com/devcontainers/python:3.11",
   "postCreateCommand": "pip install -r requirements.txt",
   "forwardPorts": [],

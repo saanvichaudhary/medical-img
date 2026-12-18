@@ -1,91 +1,90 @@
-# TB detection on chest X-rays: a CLAHE ablation
+# Selective TB screening on chest X-rays
 
-This project classifies chest X-rays as normal or tuberculosis with a
-fine-tuned VGG19. It tests whether contrast enhancement (CLAHE) helps by training
-the same model on three versions of the same images:
+A VGG19 classifier for tuberculosis on chest X-rays that can decline to answer. The
+project tests three things:
 
-| Variant | Enhancement |
-|---|---|
-| `none` | None |
-| `fixed` | CLAHE with `clipLimit=2.0` and 8x8 tiles, the usual default |
-| `adaptive` | CLAHE with a clip limit chosen per image from its contrast and entropy; well-exposed images are left alone |
+1. **Adaptive CLAHE:** does choosing the contrast enhancement per image help?
+2. **SimAM:** does parameter-free attention help?
+3. **Abstention:** if the model refers its least certain images to a person, does the
+   rest reach the WHO target for TB triage (sensitivity >= 90%, specificity >= 70%)?
 
-The adaptive thresholds are fitted on the training images only.
+This is research code, not a medical device.
+
+## Results
+
+Means over three seeds, with 95% bootstrap intervals.
+
+| Experiment | CLAHE | SimAM | Test images | Accuracy | AUROC |
+|---|---|---|---|---|---|
+| E0 | none | no | 120 | 83.6 [77.8–88.9] | 0.926 [0.879–0.964] |
+| E1 | fixed | no | 120 | 81.9 [76.4–87.5] | 0.913 [0.864–0.955] |
+| E2 | adaptive | no | 120 | 81.7 [75.3–87.5] | 0.914 [0.861–0.958] |
+| E3 | adaptive | yes | 120 | 82.8 [76.7–88.6] | 0.917 [0.868–0.961] |
+| E3b | none | yes | 120 | 83.9 [77.8–89.5] | 0.923 [0.874–0.963] |
+| E6a | none | yes | 138, train Shenzhen, test Montgomery | 75.8 [70.5–81.2] | 0.848 [0.790–0.901] |
+| E6b | none | yes | 662, train Montgomery, test Shenzhen | 70.7 [68.3–73.0] | 0.765 [0.737–0.790] |
+
+- **CLAHE and SimAM:** no difference from E0 is statistically detectable on 120 images.
+- **New hospital:** accuracy drops clearly when the test hospital was not in training.
+- **Abstention:** ranking images by uncertainty beats random referral in every
+  experiment. Ranking by whether the model looked at the lungs mostly does not.
+
+Full tables are in [results/tables](results/tables).
 
 ## Quick start
 
-1. Optional: add `KAGGLE_USERNAME` and `KAGGLE_KEY` as
-   [Codespaces secrets](https://github.com/settings/codespaces). The dataset is
-   public and downloads without them, but Kaggle may limit anonymous requests.
-2. Open the repo in a Codespace. Dependencies install automatically.
-3. Run `make smoke`.
-
-`make smoke` downloads 56 images (40 train, 16 test), preprocesses them and trains
-for two epochs on CPU. It shows that the pipeline works; its accuracy means nothing.
-
-## Full runs
+Open the repo in a Codespace; dependencies install automatically. These commands use
+the committed results and need no images or GPU:
 
 | Command | What it does |
 |---|---|
-| `make data` | Downloads all 800 images (about 4.4 GB) and builds the 639/161 split |
-| `make preprocess` | Fits the thresholds and builds the three variants |
-| `make baseline` | Trains on `none`: 15 head epochs, then 6 fine-tuning epochs |
+| `make tables` | Rebuilds every table in `results/tables/` |
+| `make figures` | Draws the CLAHE figure, `figures/fig2_q.png` |
+| `make status` | Shows which experiments are done |
 
-Train the other variants with `python src/train.py --variant fixed` or
-`--variant adaptive`. `python src/train.py --help` lists the other options.
+## Training
 
-Run full training in Colab with a GPU. Don't install `requirements.txt` there: it
-pins the CPU build of TensorFlow. Colab already has everything the code needs:
+Train in Colab with a GPU, using [notebooks/colab_driver.py](notebooks/colab_driver.py).
+Don't install `requirements.txt` there: it pins the CPU build of TensorFlow.
 
-```
-!git clone https://github.com/saanvichaudhary/medical-img
-%cd medical-img
-!make data preprocess baseline
-```
+The same steps are `make prep` and `make train EXP=E0_none`. `make prep` needs over
+20 GB of free disk while it unpacks the dataset, which is more than a small Codespace
+has. Finished experiments are skipped unless you pass `--force` to
+`python -m scripts.run_phase1 train`.
 
-The three full-size variants take much more disk than the download, so a small
-Codespace may run out of space.
+The dataset is public. If Kaggle limits anonymous downloads, set `KAGGLE_USERNAME` and
+`KAGGLE_KEY` as [Codespaces secrets](https://github.com/settings/codespaces).
 
-## The 84.47% baseline
+## Data split
 
-The old notebook's reference result is **84.47% test accuracy** (136 of 161 images).
-Don't compare new results with it directly. Re-run `make baseline` and compare the
-variants with that instead, because:
-
-- **The test images differ.** The notebook split files in whatever order the disk
-  listed them, and that order was not saved. The split now sorts filenames first, so
-  it is the same on every machine, but it is not the notebook's split.
-- **The fine-tuning rate differs.** The notebook used 1e-4; the default is now 1e-5
-  (`--fine-tune-lr`).
-- **It was not a final score.** It is the result after epoch 17 of 20. The saved
-  output stops during epoch 18.
-
-The split size is fixed at 639 train / 161 test (406 normal and 394 TB in total,
-seed 42), and the code stops if it changes.
-
-One caveat applies to every run: as in the original code, the test split is also the
-validation set and picks the best head checkpoint, so reported accuracy is slightly
-optimistic. A separate validation split would fix this but would change the protocol.
+`configs/split_manifest.json` fixes the split: 70/15/15 train, validation and test,
+balanced by hospital and diagnosis, seed 42. Checkpoints and thresholds are chosen on
+validation, never on test. Don't re-split: existing results would stop being comparable.
 
 ## Layout
 
 ```
-src/data.py              download and split       -> data/
-src/adaptive_clahe.py    the adaptive CLAHE method
-src/preprocess.py        build the three variants -> Processed_Dataset/
-src/train.py             train and evaluate       -> outputs/, logs/
-src/helper_functions.py  TensorBoard callback and plots
-notebooks/legacy/        the original Colab notebook, for reference only
+tb/         model, training, adaptive CLAHE, SimAM, uncertainty and abstention
+scripts/    data preparation, tables, figures, external evaluation
+configs/    one JSON file per run, plus the split manifest
+results/    metrics and predictions per run, tables/, clahe/
+figures/    metrics behind the figures
+notebooks/  Colab driver
 ```
 
-`Processed_Dataset/` also gets `clahe_thresholds.json` (the fitted thresholds) and
-`adaptive_decision_log.csv` (the score and clip limit for every image). Smoke runs
-write to separate folders and never overwrite full results. None of these outputs
-are committed.
+Run modules from the repo root, for example
+`python -m tb.train --config configs/E0_none_s0.json`.
 
-## Credits
+## Not in the repo
 
-- Data: [Chest X-ray Masks and Labels](https://www.kaggle.com/datasets/nikhilpandey360/chest-xray-masks-and-labels)
-  (Montgomery and Shenzhen sets)
-- Training code ported from [e-HealthcareFaaS](https://github.com/Subramaniam-dot/e-HealthcareFaaS);
-  see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+- **Trained weights.** `tb.phase3_infer` and `scripts.external_eval` need each run's
+  `best.weights.h5`.
+- **Resized lung masks.** `tb.phase3_infer` reads them from `variants/masks/`, and no
+  script here creates that folder. Without them the lung-overlap columns are empty.
+
+## Data sources
+
+- [Chest X-ray Masks and Labels](https://www.kaggle.com/datasets/nikhilpandey360/chest-xray-masks-and-labels):
+  800 images from Montgomery and Shenzhen
+- [TB Chest X-ray Dataset](https://www.kaggle.com/datasets/tawsifurrahman/tuberculosis-tb-chest-xray-dataset):
+  external evaluation
