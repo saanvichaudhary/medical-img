@@ -1,0 +1,17 @@
+{
+  "name": "TB chest X-ray CLAHE ablation",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "postCreateCommand": "pip install -r requirements.txt",
+  "forwardPorts": [],
+  // Codespaces exposes these as environment variables of the same name.
+  "secrets": {
+    "KAGGLE_USERNAME": {
+      "description": "Your Kaggle username",
+      "documentationUrl": "https://www.kaggle.com/settings"
+    },
+    "KAGGLE_KEY": {
+      "description": "Your Kaggle API key",
+      "documentationUrl": "https://www.kaggle.com/settings"
+    }
+  }
+}
