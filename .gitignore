@@ -4,7 +4,11 @@ variants/
 external_224/
 .data_root
 
+# Images sent to the app
+uploads/
+
 # Models and weights
+weights/
 *.keras
 *.h5
 *.ckpt*

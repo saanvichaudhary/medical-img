@@ -2,7 +2,10 @@
   "name": "TB chest X-ray screening",
   "image": "mcr.microsoft.com/devcontainers/python:3.11",
   "postCreateCommand": "pip install -r requirements.txt",
-  "forwardPorts": [],
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": { "label": "Reading queue" }
+  },
   // Codespaces exposes these as environment variables of the same name.
   "secrets": {
     "KAGGLE_USERNAME": {

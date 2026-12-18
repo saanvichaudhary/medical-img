@@ -42,6 +42,24 @@ the committed results and need no images or GPU:
 | `make figures` | Draws the CLAHE figure, `figures/fig2_q.png` |
 | `make status` | Shows which experiments are done |
 
+## Reading-queue app
+
+**Research prototype. Not a medical device. Does not diagnose.**
+
+`make app` starts a web page on port 8000 that puts a queue of X-rays in reading order:
+likely TB first, then cases the model is unsure about. The doctor can override any case.
+
+- **Queue** replays the saved results of a run. It needs no images or weights. If
+  `variants/none/` exists, or `TB_IMAGES` points to a folder of images, they are shown.
+- **Live** scores one uploaded X-ray. It needs trained weights at
+  `weights/E0_none_s0/best.weights.h5`, or set `TB_WEIGHTS` to another run's file inside
+  a folder named after the run. Uploads stay in memory and are never saved.
+- **Sites** shows, for each hospital, how the threshold trades cases checked against
+  errors.
+
+The sorting rule is one function in `app/backend/rules.py`. `make test` runs the tests.
+The app has no login, so do not expose it publicly or upload patient data.
+
 ## Training
 
 Train in Colab with a GPU, using [notebooks/colab_driver.py](notebooks/colab_driver.py).
@@ -64,6 +82,7 @@ validation, never on test. Don't re-split: existing results would stop being com
 ## Layout
 
 ```
+app/        reading-queue web app
 tb/         model, training, adaptive CLAHE, SimAM, uncertainty and abstention
 scripts/    data preparation, tables, figures, external evaluation
 configs/    one JSON file per run, plus the split manifest

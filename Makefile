@@ -1,7 +1,14 @@
 PYTHON ?= python
 EXP ?= E0_none
 
-.PHONY: tables figures status prep train
+.PHONY: app test tables figures status prep train
+
+# Reading-queue web app on port 8000.
+app:
+	$(PYTHON) -m uvicorn app.backend.main:app --host 0.0.0.0 --port 8000
+
+test:
+	$(PYTHON) -m pytest app
 
 # These read the committed results and need no images, weights or GPU.
 tables:
