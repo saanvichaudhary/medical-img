@@ -1,0 +1,6 @@
+{
+  "name": "E3_simam_s1",
+  "seed": 1,
+  "variant": "adaptive",
+  "use_simam": true
+}

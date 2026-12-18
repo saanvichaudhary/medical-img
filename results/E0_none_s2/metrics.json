@@ -1,0 +1,71 @@
+{
+  "config": {
+    "name": "E0_none_s2",
+    "variant": "none",
+    "seed": 2,
+    "use_simam": false,
+    "dropout": 0.3,
+    "epochs_head": 15,
+    "epochs_ft": 5,
+    "lr_head": 0.001,
+    "lr_ft": 1e-05,
+    "batch_size": 32,
+    "unfreeze_frac": 0.3,
+    "augment": false,
+    "train_sources": null,
+    "test_sources": null,
+    "img_size": 224
+  },
+  "test": {
+    "n": 120,
+    "accuracy": 0.825,
+    "precision": 0.8064516129032258,
+    "recall": 0.847457627118644,
+    "specificity": 0.8032786885245902,
+    "f1": 0.8264462809917354,
+    "auroc": 0.9155320922478466,
+    "tp": 50,
+    "tn": 49,
+    "fp": 12,
+    "fn": 9
+  },
+  "val": {
+    "n": 121,
+    "accuracy": 0.8677685950413223,
+    "precision": 0.8793103448275862,
+    "recall": 0.85,
+    "specificity": 0.8852459016393442,
+    "f1": 0.864406779661017,
+    "auroc": 0.9215846994535518,
+    "tp": 51,
+    "tn": 54,
+    "fp": 7,
+    "fn": 9
+  },
+  "test_montgomery": {
+    "n": 21,
+    "accuracy": 0.8095238095238095,
+    "precision": 0.7777777777777778,
+    "recall": 0.7777777777777778,
+    "specificity": 0.8333333333333334,
+    "f1": 0.7777777777777778,
+    "auroc": 0.9351851851851852,
+    "tp": 7,
+    "tn": 10,
+    "fp": 2,
+    "fn": 2
+  },
+  "test_shenzhen": {
+    "n": 99,
+    "accuracy": 0.8282828282828283,
+    "precision": 0.8113207547169812,
+    "recall": 0.86,
+    "specificity": 0.7959183673469388,
+    "f1": 0.8349514563106797,
+    "auroc": 0.9208163265306122,
+    "tp": 43,
+    "tn": 39,
+    "fp": 10,
+    "fn": 7
+  }
+}

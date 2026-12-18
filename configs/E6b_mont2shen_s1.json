@@ -1,0 +1,12 @@
+{
+  "name": "E6b_mont2shen_s1",
+  "seed": 1,
+  "variant": "none",
+  "use_simam": true,
+  "train_sources": [
+    "montgomery"
+  ],
+  "test_sources": [
+    "shenzhen"
+  ]
+}
