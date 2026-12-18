@@ -14,7 +14,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .impact import impact
+from .impact import impact_at_share
 from .rules import DEFAULT_THR, decide
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -115,18 +115,28 @@ def describe(case: dict, thr: float) -> dict:
     }
 
 
+def _unflagged(groups: list[str], labels: list[int]) -> tuple[int, float | None]:
+    """How many cases are not CHECK, and the share of those in the wrong group."""
+    wrong = [(g == "HIGH") != (y == 1) for g, y in zip(groups, labels) if g != "CHECK"]
+    return len(wrong), sum(wrong) / len(wrong) if len(wrong) >= MIN_ANSWERED else None
+
+
 def queue(run: str, site: str | None = None, thr: float = DEFAULT_THR,
-          site_thr: dict[str, float] | None = None) -> dict:
-    """Ranked cases, plus how much earlier TB cases are read."""
+          site_thr: dict[str, float] | None = None, share: float | None = None) -> dict:
+    """Ranked cases, what the threshold flags, and how much earlier TB is read."""
     cases = [c for c in load_run(run) if site in (None, c["source"])]
     shown = [describe(c, (site_thr or {}).get(c["source"], thr)) for c in cases]
     order = sorted(range(len(cases)), key=lambda i: (-shown[i]["key"], shown[i]["id"]))
     for i in order:
         shown[i]["has_image"] = find_image(run, cases[i]["id"]) is not None
+    labels = [c["label"] for c in cases]
+    answered, error = _unflagged([s["group"] for s in shown], labels)
     return {
         "cases": [shown[i] for i in order],
-        "impact": impact([c["label"] for c in cases], order),
-        "tb_cases": sum(c["label"] for c in cases),
+        "flagged": 1 - answered / len(cases),
+        "accuracy": None if error is None else 1 - error,
+        "tb_share": sum(labels) / len(cases),
+        "impact": impact_at_share(labels, order, share),
     }
 
 
@@ -138,18 +148,13 @@ def site_curve(run: str, site: str) -> dict:
     average, so that baseline is the error when every case is covered.
     """
     cases = [c for c in load_run(run) if c["source"] == site]
+    labels = [c["label"] for c in cases]
     points = []
     for step in range(50, 100):
         thr = step / 100
-        groups = [(_decide(c, thr)["group"], c["label"]) for c in cases]
-        answered = [(g == "HIGH") != (y == 1) for g, y in groups if g != "CHECK"]
-        points.append({
-            "thr": thr,
-            "coverage": len(answered) / len(cases),
-            "answered": len(answered),
-            "error": (sum(answered) / len(answered)
-                      if len(answered) >= MIN_ANSWERED else None),
-        })
+        answered, error = _unflagged([_decide(c, thr)["group"] for c in cases], labels)
+        points.append({"thr": thr, "coverage": answered / len(cases),
+                       "answered": answered, "error": error})
     wrong = sum((c["p"] >= 0.5) != (c["label"] == 1) for c in cases)
     return {"site": site, "n": len(cases), "points": points, "random": wrong / len(cases)}
 

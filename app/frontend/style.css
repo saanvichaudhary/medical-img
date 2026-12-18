@@ -41,7 +41,7 @@ kbd { padding: 0 0.4rem; border: 1px solid var(--line); border-radius: 4px; back
 .list-pane { display: flex; flex-direction: column; min-width: 0; }
 .list-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 0.5rem; }
 #list {
-  height: 56vh; min-height: 18rem; margin: 0; padding: 0; overflow-y: auto; list-style: none;
+  height: 46vh; min-height: 16rem; margin: 0; padding: 0; overflow-y: auto; list-style: none;
   border: 1px solid var(--line); border-radius: 8px 8px 0 0; background: var(--panel);
 }
 #list button {
@@ -62,11 +62,14 @@ kbd { padding: 0 0.4rem; border: 1px solid var(--line); border-radius: 4px; back
 .impact { padding: 0.8rem 1rem; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; }
 .impact strong { font-size: 1.2rem; }
 .impact small { display: block; }
+.impact label { display: block; margin-top: 0.6rem; }
 .slider-bar {
   grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 0.2rem 1rem;
   align-items: center; padding: 0.8rem 1rem; border-radius: 8px; background: var(--panel);
 }
-.slider-bar .note { grid-column: 1 / -1; }
+.slider-bar .note, .flagged { grid-column: 1 / -1; }
+.flagged { display: flex; flex-wrap: wrap; gap: 0.2rem 2.5rem; }
+.flagged strong { font-size: 1.3rem; }
 
 /* Case view */
 .case { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 1fr); gap: 1.25rem; align-content: start; }

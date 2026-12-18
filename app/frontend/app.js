@@ -2,12 +2,13 @@
 
 const $ = (id) => document.getElementById(id);
 const GROUPS = { HIGH: "▲", CHECK: "●", LOW: "▼" };
+const SHARES = [0.05, 0.1, 0.25, 0.5];
 const DECISIONS = { HIGH: "Read first", CHECK: "Needs a closer look", LOW: "Read later" };
 
 // Everything the doctor does lives here and is gone when the page closes.
 const state = {
   runs: [], run: "", site: "", defaultThr: 0.8, siteThr: {},
-  cases: [], impact: null, tbCases: 0, selected: null,
+  share: null, result: null, cases: [], selected: null,
   overrides: new Map(), overrideOpen: false,
   live: null, liveCount: 0, curve: null, chart: null,
 };
@@ -75,13 +76,12 @@ const refreshQueue = latest(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       run: state.run, site: state.site || null,
-      thr: state.defaultThr, site_thr: state.siteThr,
+      thr: state.defaultThr, site_thr: state.siteThr, share: state.share,
     }),
   }),
   (result) => {
     state.cases = result.cases;
-    state.impact = result.impact;
-    state.tbCases = result.tb_cases;
+    state.result = result;
     if (!state.cases.some((c) => c.id === state.selected)) {
       state.selected = displayed()[0]?.id ?? null;
     }
@@ -136,26 +136,45 @@ function renderQueue() {
   $("count").textContent = `${state.cases.length} cases`;
   renderList();
 
-  const strip = $("impact");
-  if (state.impact === null) {
-    strip.textContent = "There are no true TB cases in this list.";
-  } else {
-    const n = Math.abs(state.impact).toFixed(1);
-    strip.replaceChildren("True TB cases are read on average ",
-      el("strong", { textContent: `${n} places ${state.impact < 0 ? "later" : "earlier"}` }),
-      " than in arrival order.",
-      el("small", { textContent: `${state.tbCases} TB cases among ${state.cases.length}. Your overrides are not counted.` }));
-  }
+  renderImpact();
 
   const sites = state.site ? [state.site] : sourcesOf(state.run).map((s) => s.name);
   const mixed = new Set(sites.map(thrFor)).size > 1;
   $("thr").value = Math.round(thrFor(sites[0]) * 100);
   $("thr-out").textContent = mixed ? "varies by site" : percent(thrFor(sites[0]));
   $("thr-note").textContent = mixed
-    ? `${sites.map((s) => `${siteName(s)} ${percent(thrFor(s))}`).join(", ")}. Moving the slider sets all of them.`
-    : "Cases below this level are marked CHECK. Further right marks more cases. The order follows the TB score.";
+    ? `${sites.map((s) => `${siteName(s)} ${percent(thrFor(s))}`).join(", ")}. Cases are grouped using their own site's threshold. Moving the slider sets all of them.`
+    : "The reading order follows the TB score. The threshold sets which cases are flagged.";
 
   renderCase($("queue-case"), state.cases.find((c) => c.id === state.selected));
+}
+
+function renderImpact() {
+  const { impact, tb_share: own, flagged, accuracy } = state.result;
+  fillSelect($("share"), [["", `${percent(own)} (this list)`],
+    ...SHARES.map((s) => [s, percent(s)])], state.share ?? "");
+  $("share").disabled = impact === null;
+
+  if (impact === null) {
+    $("impact").textContent = "There are no true TB cases in this list.";
+  } else {
+    const share = percent(impact.tb / impact.n);
+    const asked = state.share === null ? share : percent(state.share);
+    let note = `${impact.tb} TB case${impact.tb === 1 ? "" : "s"} among ${impact.n}.`;
+    if (impact.resampled) note += " Average over 200 random picks of the TB cases.";
+    else if (asked !== share) note += ` This list has no more TB cases to reach ${asked}.`;
+    if (impact.resampled && asked !== share) note += ` ${share} is the closest to ${asked} in a list this short.`;
+    $("impact").replaceChildren(`With ${share} TB in the list, true TB cases are read on average `,
+      el("strong", { textContent: `${Math.abs(impact.places).toFixed(1)} places ${impact.places < 0 ? "later" : "earlier"}` }),
+      " than in arrival order.",
+      el("small", { textContent: `${note} Your overrides are not counted.` }));
+  }
+
+  $("flagged").replaceChildren(
+    el("span", {}, "Flagged for a closer look: ",
+      el("strong", { textContent: percent(flagged) }), " of the queue (the CHECK cases)"),
+    el("span", {}, "Model accuracy on the unflagged cases: ",
+      el("strong", { textContent: accuracy === null ? "too few to measure" : percent(accuracy) })));
 }
 
 function select(id) {
@@ -430,6 +449,10 @@ document.querySelector("nav").addEventListener("click", (e) => {
 });
 $("run").addEventListener("change", () => { setRun($("run").value); show(currentScreen()); });
 $("site-filter").addEventListener("change", () => { state.site = $("site-filter").value; refreshQueue(); });
+$("share").addEventListener("change", () => {
+  state.share = $("share").value ? Number($("share").value) : null;
+  refreshQueue();
+});
 $("thr").addEventListener("input", () => {
   const thr = Number($("thr").value) / 100;
   if (state.site) {

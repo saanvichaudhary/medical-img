@@ -51,6 +51,9 @@ likely TB first, then cases the model is unsure about. The doctor can override a
 
 - **Queue** replays the saved results of a run. It needs no images or weights. If
   `variants/none/` exists, or `TB_IMAGES` points to a folder of images, they are shown.
+  The threshold sets which cases are flagged, not their order. The impact number can be
+  recalculated for a lower share of TB, since the saved sets hold far more TB than
+  clinics usually see.
 - **Live** scores one uploaded X-ray. It needs trained weights at
   `weights/E0_none_s0/best.weights.h5`, or set `TB_WEIGHTS` to another run's file inside
   a folder named after the run. Uploads stay in memory and are never saved.

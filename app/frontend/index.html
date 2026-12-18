@@ -37,13 +37,19 @@
         <label>Site <select id="site-filter"></select></label>
       </div>
       <ol id="list" tabindex="0" aria-label="Cases in reading order"></ol>
-      <p id="impact" class="impact" aria-live="polite"></p>
+      <div class="impact">
+        <p id="impact" aria-live="polite"></p>
+        <label>If TB cases made up
+          <select id="share"></select>
+          of the list</label>
+      </div>
     </div>
     <div id="queue-case" class="case"></div>
     <div class="slider-bar">
       <label for="thr">How sure must the model be to sort a case by itself?</label>
       <input id="thr" type="range" min="50" max="99" step="1">
       <output id="thr-out" for="thr"></output>
+      <p id="flagged" class="flagged" aria-live="polite"></p>
       <p id="thr-note" class="note"></p>
     </div>
   </section>

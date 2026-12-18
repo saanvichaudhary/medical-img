@@ -41,6 +41,7 @@ class QueueRequest(BaseModel):
     site: str | None = None
     thr: Threshold = DEFAULT_THR
     site_thr: dict[str, Threshold] = {}
+    share: Annotated[float, Field(gt=0, lt=1)] | None = None  # TB share for the impact
 
 
 def _check_run(run: str, site: str | None = None) -> None:
@@ -64,7 +65,7 @@ def get_runs() -> dict:
 @app.post("/api/queue")
 def post_queue(body: QueueRequest) -> dict:
     _check_run(body.run, body.site)
-    return replay.queue(body.run, body.site, body.thr, body.site_thr)
+    return replay.queue(body.run, body.site, body.thr, body.site_thr, body.share)
 
 
 @app.get("/api/site")

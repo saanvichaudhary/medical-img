@@ -38,7 +38,32 @@ def test_replay_queue():
     keys = [c["key"] for c in body["cases"]]
     assert keys == sorted(keys, reverse=True)
     assert {c["group"] for c in body["cases"]} == {"HIGH", "CHECK", "LOW"}
-    assert body["impact"] > 10
+    assert body["impact"]["places"] > 10
+
+
+def test_flagged_and_accuracy_match_the_table():
+    with open(replay.RESULTS / "E0_none_s0" / "phase3.csv") as f:
+        rows = [(float(r["mc_mean"]), r["label"] == "1")
+                for r in csv.DictReader(f) if r["split"] == "test"]
+    for thr in (0.5, 0.8, 0.95):
+        sure = [(p >= 0.5) == tb for p, tb in rows if max(p, 1 - p) >= thr]
+        body = client.post("/api/queue", json={"thr": thr}).json()
+        assert body["flagged"] == pytest.approx(1 - len(sure) / len(rows))
+        assert body["accuracy"] == pytest.approx(sum(sure) / len(sure))
+
+
+def test_accuracy_is_hidden_when_too_few_cases_are_left():
+    body = client.post("/api/queue", json={"thr": 0.9, "site": "montgomery"}).json()
+    assert body["accuracy"] is None and body["flagged"] > 0.5
+
+
+def test_prevalence():
+    def ask(share):
+        return client.post("/api/queue", json={"share": share}).json()["impact"]
+
+    own = ask(None)
+    assert ask(0.5) == own and not own["resampled"]
+    assert ask(0.05)["resampled"] and ask(0.05)["tb"] == 3
 
 
 def test_queue_uses_test_split_only():
@@ -68,6 +93,7 @@ def test_threshold_changes_groups():
 
 @pytest.mark.parametrize("body, code", [
     ({"run": "../configs"}, 404), ({"site": "nowhere"}, 404), ({"thr": 2}, 422),
+    ({"share": 0}, 422), ({"share": 1}, 422),
 ])
 def test_bad_queue_requests(body, code):
     assert client.post("/api/queue", json=body).status_code == code
